@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1812">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CCC予定">
+<title>JJUG CCC マイ・タイムテーブル</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f4ede1; --ink:#2b2018; --paper:#efe6d6; --paperSel:#fffdf8;
+    --line:#ddd0bb; --line2:#d8c8b0; --muted:#8a7a68; --accent:#c2762a; --danger:#b04a3a; --dark:#1f1812; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{ margin:0; padding:0; }
+  body{ background:var(--bg); color:var(--ink);
+    font-family:'Newsreader',Georgia,'Hiragino Mincho ProN',serif; font-size:16px;
+    padding-bottom:env(safe-area-inset-bottom); }
+  .serif{ font-family:'Fraunces','Hiragino Mincho ProN',serif; }
+  header{ position:sticky; top:0; z-index:20; background:var(--dark); color:var(--bg);
+    padding:calc(14px + env(safe-area-inset-top)) 16px 14px; box-shadow:0 2px 14px rgba(0,0,0,.25); }
+  h1{ margin:0; font-size:22px; font-weight:600; letter-spacing:-.01em; display:inline; }
+  .sub{ font-size:12.5px; opacity:.7; margin-left:8px; }
+  .bar{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:10px; font-size:13px; }
+  .pill{ padding:3px 10px; border-radius:20px; font-weight:600; font-family:'Fraunces',serif; }
+  .pill.count{ background:var(--accent); color:var(--dark); }
+  .pill.warn{ background:var(--danger); color:#fff; }
+  .copybtn{ margin-left:auto; border:none; padding:7px 15px; border-radius:20px;
+    font-size:13px; font-weight:600; font-family:'Fraunces',serif; cursor:pointer;
+    background:var(--bg); color:var(--dark); }
+  .copybtn:disabled{ background:#594c3f; color:#9a8c7c; }
+  .filters{ padding:12px 12px 4px; border-bottom:1px solid #e0d4c0; }
+  .selonly{ background:transparent; color:#5a4a38; border:1.5px solid var(--dark);
+    padding:6px 13px; border-radius:20px; font-size:13px; font-weight:600; cursor:pointer;
+    font-family:'Fraunces',serif; margin-bottom:9px; }
+  .selonly.on{ background:var(--dark); color:var(--bg); }
+  .tags{ display:flex; gap:6px; overflow-x:auto; padding-bottom:9px; -webkit-overflow-scrolling:touch; }
+  .tags::-webkit-scrollbar{ display:none; }
+  .tag{ white-space:nowrap; background:transparent; color:#7a6a58; border:1px solid #c2a988;
+    padding:5px 12px; border-radius:16px; font-size:12.5px; cursor:pointer; font-weight:500;
+    font-family:'Fraunces',serif; }
+  .tag.on{ background:var(--accent); color:var(--dark); }
+  main{ max-width:720px; margin:0 auto; padding:6px 12px 80px; }
+  .slot{ display:flex; align-items:center; gap:10px; margin:18px 2px 8px; }
+  .slot h2{ margin:0; font-size:19px; font-weight:600; }
+  .slot .rule{ flex:1; height:1px; background:#d8c8b0; }
+  .card{ background:var(--paper); border:1px solid var(--line); border-radius:13px;
+    padding:12px 14px; margin-bottom:9px; transition:background .15s,border-color .15s; scroll-margin-top:92px; }
+  .card.flash{ animation:flashpop 1.3s ease; }
+  @keyframes flashpop{ 0%,15%{ box-shadow:0 0 0 3px var(--accent); } 100%{ box-shadow:0 2px 10px rgba(120,80,30,.10); } }
+  .card.sel{ background:var(--paperSel); border:1.5px solid var(--accent);
+    box-shadow:0 2px 10px rgba(120,80,30,.10); }
+  .card.conflict{ border:1.5px solid var(--danger); }
+  .row{ display:flex; gap:10px; }
+  .check{ flex-shrink:0; width:32px; height:32px; border-radius:9px; border:1.5px solid #b9a78c;
+    background:transparent; color:var(--dark); font-size:18px; cursor:pointer; margin-top:1px;
+    display:flex; align-items:center; justify-content:center; padding:0; }
+  .check.on{ background:var(--accent); border:none; }
+  .meta{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:11.5px; margin-bottom:4px; }
+  .room{ background:var(--dark); color:var(--bg); padding:1px 8px; border-radius:5px; font-weight:600; }
+  .time{ color:var(--muted); }
+  .lv{ font-weight:600; }
+  .small{ color:#9a8c7c; }
+  .ttl{ margin:0 0 4px; font-size:16px; line-height:1.34; font-weight:600; cursor:pointer; display:flex; gap:7px; align-items:flex-start; }
+  .chev{ flex-shrink:0; color:var(--accent); font-size:13px; line-height:1.6; transition:transform .15s; user-select:none; }
+  .chev.open{ transform:rotate(90deg); }
+  .spk{ margin:0 0 6px; font-size:13px; color:#6a5a48; }
+  .ctags{ display:flex; gap:5px; flex-wrap:wrap; }
+  .ct{ font-size:11px; color:var(--muted); border:1px solid var(--line2); padding:1px 7px;
+    border-radius:10px; cursor:pointer; }
+  .desc{ margin-top:11px; padding-top:11px; border-top:1px dashed var(--line2);
+    font-size:13.5px; line-height:1.75; color:#4a3c2e; white-space:pre-wrap; }
+  .warnmsg{ margin:8px 0 0; font-size:12px; color:var(--danger); font-weight:600; }
+  textarea{ width:100%; margin-top:10px; padding:9px 11px; border-radius:9px;
+    border:1px solid var(--line2); background:#faf6ee; font-size:14px; resize:vertical;
+    color:var(--ink); line-height:1.5; font-family:inherit; min-height:46px; }
+  .empty{ text-align:center; color:var(--muted); margin-top:40px; font-style:italic; }
+  .hint{ font-size:11.5px; color:var(--muted); margin:0 2px 2px; }
+  .plan{ background:#fffdf8; border:1.5px solid var(--accent); border-radius:13px;
+    padding:11px 13px; margin:10px 0 6px; box-shadow:0 2px 10px rgba(120,80,30,.10); }
+  .plan-head{ font-family:'Fraunces',serif; font-weight:600; font-size:15px; margin-bottom:6px; color:var(--dark); }
+  .plan-warn{ color:var(--danger); font-size:12px; font-weight:600; margin-left:6px; }
+  .plan ol{ margin:0; padding:0; list-style:none; }
+  .plan li{ display:flex; gap:8px; align-items:baseline; padding:7px 6px; border-radius:8px; cursor:pointer; }
+  .plan li+li{ border-top:1px dashed var(--line2); }
+  .plan li:active{ background:#f4ede1; }
+  .plan .pt{ font-family:'Fraunces',serif; font-weight:600; font-size:13px; color:#6a5a48; white-space:nowrap; }
+  .plan li.cf .pt{ color:var(--danger); }
+  .plan .pr{ font-size:10.5px; color:var(--bg); background:var(--dark); padding:1px 6px; border-radius:5px; white-space:nowrap; align-self:center; }
+  .plan .pn{ flex:1; font-size:13px; color:#4a3c2e; line-height:1.4; }
+</style>
+</head>
+<body>
+<header>
+  <div><span class="serif"><h1>マイ・タイムテーブル</h1></span><span class="sub">JJUG CCC · 土曜 · v2</span></div>
+  <div class="bar">
+    <span class="pill count" id="cnt">選択 0</span>
+    <span class="pill warn" id="warn" style="display:none">⚠ 時間かぶり 0</span>
+    <button class="copybtn" id="copy" data-copy disabled>予定をコピー</button>
+  </div>
+</header>
+<div class="filters">
+  <button class="selonly" id="selonly" data-selonly>☆ 選択中のみ表示</button>
+  <div class="tags" id="tags"></div>
+</div>
+<main id="list"></main>
+
+<script>
+const SESSIONS=[
+ {id:1,title:"不変条件と整合性境界—ビジネスが決める設計判断と実現パターン",speakers:"nrs / Masanobu Naruse",room:"A+B",start:"10:00",end:"10:45",level:"Advanced",tags:["Java SE","Architecture","Modeling"],desc:`「集約は不変条件を守る」——ドメイン駆動設計を学ぶと必ず出てくる説明です。しかし、不変条件とは何でしょうか。すべての不変条件は集約で守るべきなのでしょうか。
+
+不変条件には即座にトランザクションで守るべき「真の不変条件」と、結果整合性で十分な「プロセス不変条件」があります。どちらに分類されるかを決めるのは技術的制約ではなく、ビジネスが「遅延を許容するか」という判断です。開発者はACIDを好みますが、実際にはドメインエキスパートのほうが遅延に寛容なことが多いのです。
+
+本セッションでは、不変条件を守る場所として集約・ドメインサービス・ドメインイベントとそれに伴うパターンを整理し、それぞれがどのような整合性を担うのかをJavaコードをまじえながら解説します。また、集約とドメインサービスの選択がパフォーマンス・並行性・概念的凝集度といったトレードオフで決まることも示します。`},
+ {id:2,title:"RestTemplate非推奨化に備えよう！RestClient入門、Spring Retry、WireMock",speakers:"Masatoshi Tada",room:"C+D",start:"10:00",end:"10:45",level:"Basic",tags:["Spring","Test"],desc:`RestTemplateは、Springで外部Web APIにアクセスする際によく使われてきたクラスです。しかしSpring公式から、RestTemplateはSpring 7.1で非推奨化・Spring 8.0で削除されると発表されました。
+
+このセッションでは、RestTemplateの代替であるRestClientの使い方を紹介します。加えて、Spring Framework 7でリニューアルされたSpring Retryを利用して、RestClientと組み合わせてHTTPリクエストをリトライする方法を紹介します。最後に、WireMockでモックサーバーを作成して、RestClientやリトライをどのようにテストするかご紹介します。`},
+ {id:3,title:"海外カンファレンス沼へようこそ！現地でしか味わえない、あの瞬間。",speakers:"髙橋博実 / 阪田浩一 / Akihiro Nishikawa",room:"E",start:"10:00",end:"10:45",level:"Basic",tags:["Community","Others"],desc:`Javaのコミュニティは世界中に広がっています。JavaOneをはじめ、Devoxx、JFokus、JavaLandなど、各地で開かれるカンファレンスには、それぞれ異なる文化と熱気があります。「なんでわざわざ海外まで行くの？」と聞かれることがありますが、やめられない理由があるのです。
+
+パート1「JavaOne参加レポート ー ユーザー系IT企業における目的、成果」by 髙橋博実
+パート2「海外カンファレンスは大人の合宿だ！」by 阪田浩一 — 10年間で約20回参加してきた経験から、没入感・技術向上・出会い、そして“また行きたくなる理由”を話します。
+パート3「海外カンファレンスで話す、という体験」by Akihiro Nishikawa — 登壇のモチベーション、よいところ・つらいところを共有します。`},
+ {id:4,title:"Enum徹底入門",speakers:"河野裕隆",room:"F",start:"10:00",end:"10:20",level:"Basic",tags:["Java SE"],desc:`Java 5で導入されて以来、日々の開発に欠かせない存在となった enum。「単なる定数の集まり」として使われがちですが、Javaの Enum は「クラス」としての強力な性質を持ち、適切に活用すればコードの堅牢性と表現力を劇的に向上させられます。
+
+20分で「なんとなく」使う段階を卒業しましょう。アジェンダ：JLSでの定義とコンパイル後の姿／メリットと実装パターン／複数プロパティと振る舞い／Enumとデータベース・ORMマッピング／switch式の網羅性チェック／Java 21以降のパターンマッチング／Enum vs Sealed Class。`},
+ {id:5,title:"ユニットテストの先へ：テスト技法で要求・仕様を整理するJava開発実践",speakers:"shimashima35",room:"G+H",start:"10:00",end:"10:45",level:"Intermediate",tags:["Tools","Test"],desc:`要求や仕様が曖昧なまま実装に入り、後から「そういう仕様だったんですか！」と手戻りが発生した経験はありませんか？
+
+同値分割や境界値分析、デシジョンテーブルといったテスト技法は、ユニットテストを書くときだけのものではなく、要求や仕様の曖昧さを発見し、チーム内の認識を揃える強力なツールです。本セッションではテスト技法をJava開発の上流工程から活用する方法を実例とともに紹介します。`},
+ {id:6,title:"依存関係から依存物へ―Dependencyという言葉の歴史をひも解く",speakers:"Junhee Lee / Yuichi Sakuraba",room:"I",start:"10:00",end:"10:20",level:"Basic",tags:["Others"],desc:`Dependencyの訳語として「依存性」が定着していますが、用語によっては最適な訳語ではないケースもあります。DIを「依存性の注入」と訳すと「注入するオブジェクト」の意味合いが伝わらず、初学者の理解を阻害する要因になっています。
+
+2000年前後の10年間、Dependencyが「依存関係」「依存物」など複数の意味で使われていた事実を、英語文献やリファレンス、インターネットアーカイブの検証を通じて示し、「依存性」という訳語が生まれた流れを描き出します。`},
+ {id:7,title:"Spring AI × MCP入門 〜境界設計から始める最小構成〜",speakers:"Yuya Miyamoto",room:"M",start:"10:00",end:"10:20",level:"Basic",tags:["Spring","AI"],desc:`MCPサーバーを作ったのにAIエージェントがツールをうまく使ってくれない。その原因の多くは、モデルでもプロトコルでもなく「境界設計」にあります。
+
+実装手段がMCPでもCLIでもAgent Skillsでも、問われる本質は4つ：どんな操作を公開するか／descriptionをどう書くか／何を返し何を返さないか／何が起きたかをどう記録するか。これを「境界設計の4原則」として整理し、Spring AI MCP Server Boot Starterを使った最小構成のコードでお伝えします。対象はSpring Bootで業務APIを書いた経験のある方（MCP／AIは初めてでOK）。`},
+ {id:8,title:"Javaで絵文字を正しく扱おう🥲",speakers:"YujiSoftware",room:"F",start:"10:25",end:"10:45",level:"Basic",tags:["Java SE"],desc:`Javaでは文字列を String クラスとして表現し、文字コードや内部実装を知らなくても簡単に扱えます。しかし仕組みを知らないとハマる罠があります。.length()で文字数を取得できなかったり、部分文字列が□（tofu）になったり…。
+
+特に絵文字を当たり前に使う今、罠を踏みやすくなっています。絵文字の歴史や内部表現を前提知識として説明し、Javaで正しく絵文字を扱う方法をまとめます。`},
+ {id:9,title:"軽量Java基盤の設計 ― DIコンテナに頼らない、長期保守と1秒起動",speakers:"正明 高橋",room:"I",start:"10:25",end:"10:45",level:"Intermediate",tags:["Java SE","Architecture"],desc:`長年Spring/Hibernateで業務アプリを開発してきましたが、数十案件を保守する中で課題に直面：単体テスト・起動に10〜20秒、バージョン更新のマイグレーションコスト、依存関係の肥大化。
+
+標準APIとシンプルなオブジェクト指向設計で、必要な機能のみを持つ軽量基盤を構築しました。DIコンテナを使わない依存管理、JPMSを活用したマイクロカーネル型設計、FaaSでも高速起動するアーキテクチャを実例コードで解説。単体テスト1秒未満、コールドスタート2秒以内、依存ライブラリ150MB→20MBを実現。`},
+ {id:10,title:"スパゲッティコードの次はカッペリーニコード？― AI時代に問われる設計責任",speakers:"森本真司",room:"M",start:"10:25",end:"10:45",level:"Intermediate",tags:["Spring","Architecture","AI"],desc:`AIがコードを書く時代。コードがきれいなことと設計が健全なことは同義でしょうか。AIはクラスを細かく分割し責務を整理しますが、設計意図や境界を明確にしないまま分割が進むと、「クラスは小さく整っているが全体像は把握しづらく、変更の影響範囲が読みにくい」構造を生みます。
+
+細かく分割されているがゆえに全体が絡まりやすい構造を「カッペリーニコード」と定義。Spring Bootの一般的構成を前提に、Before/Afterで整理します。結論：AI時代に必要なのは「書く力」ではなく「構造設計力」。`},
+ {id:11,title:"個人AIからチームAIへ：開発における品質と生産性の再設計",speakers:"Atsushi",room:"A+B",start:"11:00",end:"11:45",level:"Intermediate",tags:["AI"],sponsor:true,desc:`生成AIの普及で個人のAI活用は一般化しましたが、使いこなせる人とそうでない人の差が、組織全体の品質・一貫性の維持を難しくしています。
+
+「個人最適化されたAI活用」から脱却し「チームとしてAIを活用する」ための開発プロセス設計を解説。プルリクを中心とした品質ゲート、Issueやドキュメントを含むコンテキスト統合、AIとの対話を可視化・共有する仕組みを通じて、AI活用を組織の知見として蓄積するアプローチを取り上げます。`},
+ {id:12,title:"Modular Monolith Locally, Microservices in Production",speakers:"小林政友 / 長根尾貴仁",room:"C+D",start:"11:00",end:"11:45",level:"Intermediate",tags:["DevOps","Architecture","Modernization"],sponsor:true,desc:`マイクロサービスとモジュラーモノリスは対立するものとして語られがちですが、サービス境界と実行形態を分けて考えると二者択一ではありません。本番では独立したマイクロサービスとして動かし、ローカルでは同じサービス群を単一プロセス上に合成して動かす、という選択肢があります。
+
+この考え方をKotlinをベースにCoroutineやDSLで実現する方法を紹介。サービス境界を保ちながら開発体験と運用上の独立性を両立する設計判断・実装上の工夫をお伝えします。`},
+ {id:13,title:"AI時代の Software Engineering — Realtime Event Handling の Re-Design",speakers:"一樹 松田",room:"E",start:"11:00",end:"11:45",level:"Intermediate",tags:["Spring","Architecture","AI","Modernization"],sponsor:true,desc:`Gen-AXの主力製品 X-Ghost（コールセンターの電話応対を担う企業向けAIオペレーター）のサーバーサイドにおける Realtime Event Handling 層の Re-Design を題材に、AI時代の Software Engineering のリアルを共有します。
+
+音声・OpenAI Realtime API・Function Call の3方向から非同期にイベントが降り、barge-in や応答キャンセル後の遅延audio、strictなordering制約など「素朴に書くとrace conditionの沼」が日常的に発生。Python(asyncio+Lock)からKotlin(Coroutines+Channel)へ全面書き換えを進行中です。
+
+トピック：状態遷移のTLA+による形式検証（モデルをCoding Agentに書かせる）／BlockHoundでblocking I/Oをruntime検知／60近いフィールドの状態オブジェクトを直交軸に分解／責務をコンポーネント分割／sealed interfaceで不正遷移をコンパイル時に止める／テナント単位のゼロリスク段階移行。
+
+「人間が設計し、Coding Agentと一緒に実装・検証する」現場のリアルを実コードと設計ドキュメントを交えて共有します。`},
+ {id:14,title:"10年続くJavaシステムの進化を支える戦略：API・DB・キャッシュの互換性設計",speakers:"Takumi Endo",room:"F",start:"11:00",end:"11:20",level:"Basic",tags:["Spring","Modernization","Practice"],desc:`アプリの進化には、Java/Spring Bootのバージョンを上げるだけでなく、ユーザーやAPI、データベースなどアプリの「外」と「境界」を意識した互換性設計が大切です。
+
+長く関わるSpring Bootアプリを題材に、ビジネスを止めずに進化し続けるための互換性設計を共有。「痛い失敗」も交えながら、API・永続データ・一時データ（キャッシュ）の3層それぞれのポイントを絞ってお伝えします。`},
+ {id:15,title:"イベントストーミングと Kiro Spec で実現する、要件の認識合わせプロセス",speakers:"しょぼちむ",room:"G+H",start:"11:00",end:"11:45",level:"Intermediate",tags:["Cloud","DevOps","Tools","Methodology","AI"],sponsor:true,desc:`イベントストーミングは業務プロセスから集約やコンテキスト境界を見つけ出す手法ですが、得られた理解をテスト可能な要件としてチーム全員で合意するまでにはギャップがあります。
+
+整理した業務プロセスをKiroのSpec機能に入力してユーザーストーリーを整理し、画面モックや状態遷移図、ドメインモデルを瞬時に生成。要件と設計イメージのズレをその場で発見・解消するプロセスをデモでお見せします。`},
+ {id:16,title:"変化に強いテストを育てる、Spring Bootのレイヤー設計",speakers:"Takeshi Miyajima",room:"I",start:"11:00",end:"11:45",level:"Intermediate",tags:["Spring","Architecture","Design","Modeling","Test","Practice"],desc:`テストの品質を左右するのは「モックをどこでどう使うか」。使いすぎるとリファクタリングで壊れやすく、何でも統合テストにすると遅くなり原因特定も難しくなります。鍵はレイヤー設計です。
+
+Controller・Service/UseCase・Repository・外部アクセスそれぞれの「どう設計するか」と「どうテストするか」を解説。参照系と更新系で戦略を分ける、インメモリRepositoryでモックレスなサービス層テスト、H2とTestcontainersの使い分けなど、現場に持ち帰れる実践知をお伝えします。`},
+ {id:17,title:"Java正規表現エンジン（NFA）の仕組みとパフォーマンス最適化",speakers:"竹内雅和",room:"M",start:"11:00",end:"11:20",level:"Intermediate",tags:["Java SE","Methodology"],desc:`java.util.regex は広く使われていますが内部動作は意識されにくいもの。特定入力でCPU使用率が高騰するReDoSは、Javaが採用するNFAエンジンの「バックトラック」に起因します。
+
+正規表現エンジンが内部でどう文字列を評価するか、計算量が爆発する原理を解説。Java特有の「独占的量指定子（++）」「アトミックグループ（?>）」で実行効率を改善する手法を紹介します。対象は実行モデルや計算量リスクを詳しく理解していない中級エンジニア、AI生成の正規表現をレビューする開発者。`},
+ {id:18,title:"JSpecify で実現する Kotlin フレンドリーな Java API 設計",speakers:"Ayako Hayasaka",room:"F",start:"11:25",end:"11:45",level:"Intermediate",tags:["Spring","Language"],desc:`KotlinからJavaを呼ぶときに発生するプラットフォーム型（T!）は、Kotlinのnull安全性を損ない実行時例外の原因になります。Spring Boot 4でのJSpecify標準採用やKotlin 2.1によるJSpecify診断のエラー格上げで状況は大きく変化しています。
+
+Javaライブラリ作者がKotlinから安全に利用できるAPIを提供する方法を提示。null ハンドリングの違いやプラットフォーム型が発生する仕組みを整理し、付与すべきアノテーションや導入すべきツールを体系的に提示します。`},
+ {id:19,title:"Javaで学ぶSOLID原則",speakers:"Negima",room:"M",start:"11:25",end:"11:45",level:"Basic",tags:["Java SE","Architecture","Design","Practice"],desc:`AI主体の開発が進む時代、ソフトウェア設計原則はガードレールとして新たに価値を見出されています。
+
+SOLID原則とは何か、従うことでどんなメリットがあるのかをJavaコードを交えて紹介。対象：ソフトウェアアーキテクチャに興味があるが敷居が高く感じる方。得られること：SOLID原則の考え方、保守性・変更可用性の高いコードの実例。`},
+ {id:20,title:"【ランチ付き】ウェルスナビのマルチサービス化を支える技術",speakers:"koki-hoshihara / Yusuke Saito",room:"C+D",start:"12:00",end:"12:45",level:"Intermediate",tags:["Java SE","Spring","Cloud","Architecture","Design","Practice"],sponsor:true,desc:`ウェルスナビは長期運用前提の全自動資産運用サービス。マルチサービス化を進める上で、サービス間の認可制御・データ連携の標準化が課題でした。
+
+前半：Spring Cloud Gatewayを用いたAPI Gateway構築。Java 25/Spring Boot 4を見据えVirtual Threadsを採用した背景、Resilience4jによるレジリエンス設計の勘所。
+後半：Amazon SNS/SQSとSpring Cloud AWSによるイベント駆動アーキテクチャ。各キューの特性・デッドレターキュー・テスト方針など実践的な知見をコードを交えて紹介します。`},
+ {id:21,title:"【ランチ付き】肥大化するレガシーコードに立ち向かう ― IF分離と依存の逆転",speakers:"Hirokuni Maeta",room:"E",start:"12:00",end:"12:45",level:"Intermediate",tags:["Java SE","Modernization"],sponsor:true,desc:`レガシーコードを改善したいのに、新規機能開発でレガシーに頼らざるをえず、改善から遠のいていく。kintoneは10年以上開発が継続した結果その状態になっていました。
+
+立ち向かうために行ったのがインターフェース分離と依存の逆転。kintoneがどのようにインターフェイスを見出したか、それによる内部設計の変化、機能開発への効果を紹介します。`},
+ {id:22,title:"ふつうのFeature Flag実践入門",speakers:"irof",room:"A+B",start:"13:15",end:"14:00",level:"Intermediate",tags:["Java SE","Spring","Design"],desc:`Feature Flagの概念は理解していても、いざ導入すると設計や運用で悩むことが多いもの。実装は「フラグを参照して分岐」とシンプルですが、方針なく適用するとフラグの増殖や複雑化を招きます。
+
+基本概念と代表的ユースケースを整理し、設計原則・実装アプローチ、デプロイから撤去までのライフサイクルをSpring Bootの具体実装で解説。どんな状況でどんなフラグを選ぶか、技術的負債を抑えるために何を考えて適用するかを紹介します。`},
+ {id:23,title:"テストコードのないプロジェクトにテストを根付かせる",speakers:"Toru Takahashi",room:"C+D",start:"13:15",end:"14:00",level:"Basic",tags:["Test"],desc:`テストコードがない、あるいは機能していないプロジェクトに途中から参画したとき、あなたならどうしますか？「テストを書きましょう」だけではチームは動きません。
+
+浸透していないコードベースには必ず理由があります。まずは既存コードと書いてきたチームに敬意を払い、背景を丁寧にヒアリングすることが出発点。ボトムアップでテスト文化を浸透させた実体験をもとに、技術面だけでなくチームの合意を得る対話の進め方も共有します。`},
+ {id:24,title:"Spring Boot における AOT Cache 活用テクニックと起動時間改善事例",speakers:"坂本統",room:"E",start:"13:15",end:"13:35",level:"Basic",tags:["Spring","Cloud","JVM","Modernization"],desc:`クラウド・コンテナ移行が進む中、Javaのスタートアップ時間の長さが課題に。サーバレスでの実行時間増加やオートスケール時のノード追加遅延などです。
+
+OpenJDKのProject Leydenの成果として Java 24 から AOT Cache が導入されました。基本的な使い方に加え、Spring Boot向けのAOT Cache利用ノウハウと起動時間改善例を紹介。Java 25で導入されたJITメソッドプロファイリング情報のキャッシュ化によるウォームアップ改善の検証結果も紹介します。`},
+ {id:25,title:"チーム全員で実施できるプロジェクトに集中するためのゴール設定",speakers:"岳人 小泉",room:"F",start:"13:15",end:"13:35",level:"Basic",tags:["Others"],desc:`「ゴール設定は大事」と分かっていても、やっている割に効果を感じない、結局タスク消化に戻ってしまう——そんなモヤモヤはありませんか。
+
+ゴール設定にはスキルが必要で、チームとして練度を上げることが重要という前提に立ち、チーム全員が集中できるゴールを作る考え方とコツを紹介。チーム全員で作る理由／ステークホルダーの良い状態をイメージする／SMART・ALIVE・FOCUSの視点／完璧なゴール（青い鳥）を追わず手元から始める考え方を実践的に扱います。`},
+ {id:26,title:"TornadoVMが切り拓くJavaの新領域：GPU活用と生成AIへの適用",speakers:"Kenji Kazumura",room:"G+H",start:"13:15",end:"14:00",level:"Advanced",tags:["Java SE","JVM","AI"],desc:`AI領域では計算負荷の高い推論処理にGPUを使うネイティブコードとPythonエコシステムが主流で、JavaはLLMのリモート呼出しにとどまっています。
+
+AI領域でのJava利用範囲を広げる可能性のあるTornadoVMによるGPU活用を解説。TornadoVMはBabylonと異なり、JITコンパイラでJavaコードをOpenCL/Nvidia PTX/SPIR-VにコンパイルしGPUにオフロードします。アーキテクチャと使用方法をデモで紹介し、LangChain4jで推論処理を高速化するユースケースも紹介します。`},
+ {id:27,title:"Computer Programming is Dead; Long Live AI-First Programming",speakers:"Stephen Chin / Cassandra Chin",room:"I",start:"13:15",end:"14:00",level:"Basic",tags:["AI"],desc:`Computer science graduates face an increasingly difficult job market, highlighting the mismatch between what universities teach and what employers now demand. The traditional model of teaching syntax first is no longer working.
+
+In this keynote we argue that programming as we knew it is effectively dead. The future lies in AI-First programming, built on the loop of try, learn, and grow: try building code with AI assistance, learn by unpacking the generated code and asking AI for explanations, and grow by testing and extending real applications.`},
+ {id:28,title:"【ワークショップ】AIコードレビューを体験する：CodeRabbitハンズオン",speakers:"Atsushi",room:"L",start:"13:15",end:"15:00",level:"Basic",tags:["AI"],workshop:true,desc:`AIコーディングの普及でコード生成速度は飛躍的に向上した一方、プルリクの増加や品質のばらつきといった課題も顕在化しています。
+
+AIコードレビューサービスCodeRabbitを題材に、効率化と品質向上をどう実現するかを座学とハンズオンで学びます。GitHub連携のセットアップから実際のプルリクへのレビュー体験までを通じて、AIがどうコンテキストを理解しレビューするかを確認。ローカルレビューとの違いや、チーム開発での品質ゲートとしての活用方法にも触れます。`},
+ {id:29,title:"Gradle×GitHub ActionsでCI時間を約50%短縮 ─ ジョブ分割の設計と落とし穴",speakers:"冨澤宝斗",room:"M",start:"13:15",end:"13:35",level:"Intermediate",tags:["Java SE","DevOps","Tools","Test"],desc:`生成AIでコーディング速度が上がった今、開発サイクルのボトルネックの一つがCIの待ち時間です。
+
+Java/Spring Boot/GradleプロジェクトのCI実行時間をGitHub Actionsのジョブ分割で約50%短縮した実践知を共有。並列化後に生じた215秒のジョブ間の偏りを、パッケージベースの分割戦略で15秒まで改善した設計判断。Spotless/JaCoCoの内部挙動に踏み込んだfetch-depthやGit戦略の最適化、半年分のCI失敗データ分析に基づくlint/test並列化の意思決定もお話しします。`},
+ {id:30,title:"大規模なメトリクス収集の仕組みをアーキテクチャ変更して得た学び",speakers:"Masanori Tani",room:"E",start:"13:40",end:"14:00",level:"Intermediate",tags:["Architecture"],desc:`メトリクス収集・送信の仕組みのアーキテクチャを変更した話。Spring BootのServlet FilterとMicrometerを用いた仕組みから、Fluent BitとAWSのサービスを用いた仕組みに変更しました。
+
+当初の課題、なぜこの技術的決定に至ったのか、課題は解決されたのか、といった点から大規模メトリクスを扱うアーキテクチャの設計観点をお伝えします（AWS・Servlet Filter・Micrometerは当日説明します）。`},
+ {id:31,title:"Java × distroless で軽量なコンテナイメージを",speakers:"柄池大輔",room:"F",start:"13:40",end:"14:00",level:"Basic",tags:["Spring","DevOps","Security"],desc:`Javaのコンテナイメージには本番に不要なコンポーネントが多く含まれます。Googleのdistrolessはshellもパッケージマネージャも持たない最小構成で、攻撃対象領域の削減とサイズ最適化が期待できます。
+
+Spring Bootを題材に3つのDockerfileを段階的に構築し比較：(1) Amazon Correttoそのまま、(2) distroless/java21に差し替え、(3) jlinkでカスタムJREを作りdistroless/java-baseに載せる。Cloud Native Buildpacksでjlink/runImageをカスタマイズする方法も紹介し、AWS上での起動時間の比較もお見せします。`},
+ {id:32,title:"デプロイを恐れていたSpringチームが、月200回リリースするまで",speakers:"igu",room:"M",start:"13:40",end:"14:00",level:"Basic",tags:["Spring","DevOps","Architecture","Test"],desc:`リリースは慎重に行うべきだと思っていた。しかし本当に恐れるべきは、成長の停止だった。
+
+大量データを扱うBtoB向けDevOps基盤で月平均200回のリリースを実現したチームの実践を紹介。Spring Bootを中心としたアーキテクチャで高頻度リリースを支えたパイプライン設計の勘所、揺らいだ爆速文化の立て直し、インシデントへの向き合い方、そして「真のリスクは停滞にある」という思想への到達プロセスをお伝えします。`},
+ {id:33,title:"少人数チームでの開発生産性を高める、システムのコンパクト化とモダナイゼーション",speakers:"Yoshihiko Minami",room:"A+B",start:"14:15",end:"15:00",level:"Basic",tags:["Spring","AI","Modernization"],sponsor:true,desc:`AIの進化は、開発基盤の設計思想やチーム編成、採用のあり方まで変えつつあります。少人数チームで高い生産性を維持するための「システムのコンパクト化」を主題に全体像を話します。
+
+AI活用を前提に「小さいチームでも開発・運用できる」状態を目指したリポジトリ削減・システム統合・設定の最適化を紹介。社内AIエージェント「Kuro」の取り組みも。技術基盤としてJava 25/Spring Boot 4.xへのモダナイゼーションを実施し、Claude Codeが有用だった場面や限界点も率直に振り返ります。`},
+ {id:34,title:"AI時代の開発こそ標準化を武器に！— 方式・プロセス・プラットフォームの標準化",speakers:"Shun Watanabe",room:"C+D",start:"14:15",end:"15:00",level:"Basic",tags:["AI"],sponsor:true,desc:`エンタープライズ開発でのAI活用にはさまざまな課題があります。生成コードの品質をどう守るか、既存プロセスにどう適用するか、エージェントをどう選ぶか、セキュリティルールや環境制約の壁をどう越えるか。
+
+こうした課題に立ち向かいAI活用の価値を最大化する鍵は「標準化」。「開発方式・開発プロセス・開発プラットフォーム」の3つの標準化によって、品質と生産性の向上を実現する取り組みを紹介します。`},
+ {id:35,title:"クレディセゾンの内製開発に見る、技術と対話で価値をつくる面白さ",speakers:"うじてっく",room:"E",start:"14:15",end:"15:00",level:"Basic",tags:["Methodology","AI","Career","Others"],sponsor:true,desc:`クレディセゾンの内製開発をテーマに、事業の中にいるエンジニアが技術をどう事業に活かすかを話します。
+
+事業会社の開発では、実装力だけでなく、ユーザーと対話し課題をともに整理しながら改善を前に進める力が欠かせません。責任ある挑戦の中で困難を楽しみながら価値を生み出していく、そんなエンジニアリングの面白さを共有します。対象：内製開発に関心がある／ユーザーと対話しながら価値をつくりたい／実装で終わらない開発をしたいエンジニア。`},
+ {id:36,title:"JEP 522 Deep Dive - G1 GC同期コスト削減によるスループット向上を検証",speakers:"Daishi Tabata",room:"F",start:"14:15",end:"15:00",level:"Intermediate",tags:["JVM"],desc:`G1 GCは「低レイテンシと高スループットの両立」を目指しますが、Parallel GCと比べると処理をアプリと並行実行する代償として同期が増えます。この同期コストがスループット向上を阻む障壁です。
+
+2026年3月リリースのJDK 26では、JEP 522「G1 GC: Improve Throughput by Reducing Synchronization」でこの同期コストを削減。Renaissanceベンチマークでの性能評価結果を提示し、「どのタイプのアプリでどの程度向上するか」を考察。核心である「第2のカードテーブルの導入」「ライトバリアの命令数削減」の仕組みと効果を解説します。`},
+ {id:37,title:"Inside Stream API",speakers:"Yuichi Sakuraba",room:"G+H",start:"14:15",end:"15:00",level:"Advanced",tags:["Java SE","Design"],desc:`Java 8でStream APIが提供開始されたのが2014年。Java 24ではStream Gathererという中間操作の大幅アップデートもありました。使いこなすことは現代のJavaに必要不可欠です。
+
+しかしStream APIがどう実装されているかはあまり触れられていません。なぜ高速にループ処理ができるのか、ラムダ式をどう処理しているのかなど、他のプログラムにも応用できるヒントがあるはず。特にラムダ式を使うAPIを作る場合に役立ちます。実際のコードを参照しながら実装を解説します。`},
+ {id:38,title:"Keeping Your Java Hot by Solving the JVM Warmup Problem",speakers:"Simon Ritter",room:"I",start:"14:15",end:"15:00",level:"Intermediate",tags:["Java SE","JVM","Modernization"],desc:`Java bytecodes and the JIT compiler deliver "write once, run anywhere" with great performance, but each time the JVM starts it must re-analyse and recompile hot code — the application warmup time.
+
+We look at several approaches to alleviate or eliminate this: AOT static compilation (Graal native image); reusing a JIT profile from a warmed-up application (OpenJDK Project Leyden); decoupling the JIT compiler as a centralised JIT-as-a-Service for the cloud; and checkpointing a running application including JIT-compiled code (Project CRaC).`},
+ {id:39,title:"「とりあえず200を返す」をやめるまで ― Spring Cloud AWSで非同期処理へ移行",speakers:"えじっさ",room:"M",start:"14:15",end:"14:35",level:"Intermediate",tags:["Spring","Cloud","Architecture"],desc:`30秒以内の応答が求められ、超過すると再送される可能性がある注文APIで、処理が30秒に収まらないケースが増加。現状は「先に200を返して内部処理を継続」する方式で再送は回避できていましたが、障害時のリカバリや運用面の課題が顕在化していました。
+
+受付と処理を分離した非同期構成へ移行する中で、at-least-once前提の設計（冪等性・状態管理）、並列度の調整、リトライや失敗データの隔離・再処理、負荷試験によるボトルネック特定をどう進めたか紹介。EC「楽天24」での取り組みです。`},
+ {id:40,title:"Spring Security 実践 ─ GraphQL APIで実務に役立つ認証・認可を学ぶ",speakers:"Wagyu",room:"M",start:"14:40",end:"15:00",level:"Basic",tags:["Spring","Security"],desc:`Spring SecurityはJavaのデファクトですが、柔軟性ゆえ設定が複雑になりがちで、特にGraphQLと統合する際は認可設計で多くの課題が生じます。
+
+Spring Securityを用いた認証・認可の設計と実装を解説。話すこと：GraphQLとRESTの認可モデルの違い／認証・認可の基礎／JWTを使った認証〜認可の流れ／Spring SecurityによるRBAC/ABACの実装パターン。対象：Java/Spring Boot開発者（経験半年以上）、GraphQLの基本を把握している方。`},
+ {id:41,title:"モノリスなプロダクトの「ほどよい」リプレイス戦略",speakers:"Saoko Uranaka / Chavdar Dimitrov",room:"A+B",start:"15:30",end:"16:15",level:"Intermediate",tags:["Spring","Architecture","Database","Modeling"],sponsor:true,desc:`長年運用され最適な設計を維持しづらくなったプロダクト。ついリプレイスしたくなりますが、ロードマップはあるし機能改善も止めたくない……。葛藤の中で磨いてきたリプレイス戦略を事例と一緒に話します。
+
+プロダクトと事業をつなぐイベントストーミングのプロセスや、技術的戦略としてのストラングラーパターン/ドメイン駆動設計を具体の実装例とともに紹介。対象：レガシーシステムのリプレイスを検討したことがある方。`},
+ {id:42,title:"一晩で2000PR。Devinで変わるJavaマイグレーション",speakers:"Masaki Yamakawa",room:"C+D",start:"15:30",end:"16:15",level:"Basic",tags:["Java SE","Spring","DevOps","Methodology","AI","Modernization"],sponsor:true,desc:`Javaのバージョンアップやフレームワーク移行は、避けられないのに終わりが見えない作業です。
+
+自律型AIエンジニアDevinを活用し、約150万ステップのテスト改修を200人月から50人月へ圧縮した実例を紹介。一晩で2000件超のPRを生み、CIを通すまで自律的にやり切る開発スタイルは何が違うのか。「AIに任せる」から「AIを設計する」へ、Javaマイグレーションの進め方がどう変わるのか現場の知見を紹介します。`},
+ {id:43,title:"出前館のメニュー登録・更新用APIをSpring Boot + Kafkaで実現したお話",speakers:"Yuji Nakagawa",room:"E",start:"15:30",end:"16:15",level:"Basic",tags:["Spring"],sponsor:true,desc:`出前館では、加盟店チェーンがメニューを一括で登録・更新できるAPIをSpring Boot + Kafkaで構築しています。
+
+その設計判断の裏側を「なぜそうしたか」を中心に話します。アジェンダ：(1) メニュー連携APIの全体像、(2) Kafkaによる非同期化とAPI/Subscriberの分離、(3) 数百〜数千商品のメニュー更新における画像登録の負担をどう軽減したか。`},
+ {id:44,title:"JVMと私",speakers:"阪田浩一",room:"F",start:"15:30",end:"16:15",level:"Basic",tags:["JVM","Career"],desc:`JVMが好きです。最初から仕事にしたかったわけでも明確な目的があったわけでもありません。15年弱前、GCやバイトコードへの素朴な興味から書籍を読み、OpenJDKをビルドし、ソースを少しずつ眺めていました。
+
+普段使う技術の下で何が起きているかを知るのは面白く、気づけばJVMに近づいていきました。現在はJVM Sustaining EngineerとしてJVMの維持改善に関わっています。技術詳細の深掘りではなく、「これ、どう動いているんだろう？」という小さな疑問が技術との付き合い方やキャリアを変えることがある、というN=1の話をします。`},
+ {id:45,title:"AI時代のソフトウェア設計の学び方",speakers:"masuda220",room:"G+H",start:"15:30",end:"16:15",level:"Intermediate",tags:["Methodology","Design"],desc:`AI技術を使って効率的に開発できているエンジニアを観察すると、生成結果の評価や、思わしくないときのチューニングポイントの発見が高速かつ的確です。体が覚えている鋭い設計感覚が、AI活用にも発揮されているように感じます。
+
+ではこの設計感覚を身に付けるにはどうすればよいか。どんな設計感覚がAI活用に役立つか／どう習得するか／AI以前と以後で学び方に共通点はあるか／過去数十年の設計原則・パターン・事例を知識として獲得することは今後も重要か／自分の手でコードを書き設計やリファクタリングを体で覚えることは今後も重要か、を掘り下げます。`},
+ {id:46,title:"SLAs, SLOs, and SLIs: Demystifying SRE",speakers:"Ken Sipe",room:"I",start:"15:30",end:"16:15",level:"Intermediate",tags:["DevOps","Observability"],desc:`Reliability is not an accident — it's math. This session builds a working understanding of SLIs, SLOs, and SLAs from first principles, starting with availability math: what the nines mean, how multi-service architectures compound failure, and what it takes to move from two nines to four.
+
+The centrepiece is the error budget: what it is, how it's calculated, and how it turns reliability from a feelings argument into a shared engineering constraint. We close with the SRE maturity arc — the practices, not the tools, that separate reactive firefighting from proactive reliability engineering.`},
+ {id:47,title:"なぜJavaのジェネリクスには「PECS原則」が必要なのか？",speakers:"山田耀平",room:"M",start:"15:30",end:"15:50",level:"Basic",tags:["Java SE"],desc:`コレクションフレームワークやStream APIのシグネチャを読むと ? extends T と ? super T が頻繁に登場します。これらのワイルドカードを「なんとなく雰囲気で使っている」「どういう場合に必要かわからない」方も多いのでは。
+
+ワイルドカードの使いどころと、正しく使い分けるための「PECS原則」を説明。ScalaやKotlinのジェネリクスと比較することで、どんな設計思想のもとでJavaのワイルドカードが存在しているのかの理解を目指します。`},
+ {id:48,title:"switch式で始めるJava流パターンマッチング",speakers:"yuya296",room:"M",start:"15:55",end:"16:15",level:"Intermediate",tags:["Java SE","Language"],desc:`Java 8のラムダ式やStream API、Java 14のswitch式をはじめ、近年のJavaには関数型的・ステートレスな実装を支援する言語機能が数多く追加されてきました。
+
+関数型言語におけるパターンマッチの思想を出発点に、switch式、pattern matching for instanceof、sealed、recordなどを組み合わせた「Java流パターンマッチング」の実践的な使い方を紹介します。`},
+ {id:49,title:"javadoc 再入門 & AI時代のドキュメント戦略",speakers:"なぎせゆうき",room:"A+B",start:"16:30",end:"17:15",level:"Basic",tags:["Tools","AI"],desc:`JavaDocはJavaのソースコードからHTML形式のAPI仕様書を生成するツール。最初期から存在しますが機能があやふやな人も多いかもしれません。Java 23ではMarkdown形式でのドキュメント記述に対応するなど進化しています。
+
+前半：Java 25時点のJavaDoc機能を一通り紹介（歴史・機能性）。後半：現代のAIを用いた開発環境も視野に、チーム開発でのドキュメント戦略はどうあるべきかを解説。契約プログラミングとJavaDoc、誰のためのドキュメントか、構造化と複雑性の抑制、情報理論的な限界、「だから僕らはドキュメントを書く」。`},
+ {id:50,title:"OpenID Connectによるサービス間連携",speakers:"Shigeki Shoji",room:"C+D",start:"16:30",end:"17:15",level:"Basic",tags:["Cloud","DevOps","Tools"],desc:`今では非常に多くのサービスがOpenID Connectに基づくトークンを使ったサービス間連携を実行しています。クラウドの利用やGitHub Actions等のCI/CD、LMS関連の標準規格 LTI 1.3でもOIDCが採用されています。こうしたOIDCを利用したサービス間連携について解説します。`},
+ {id:51,title:"先取りMaven 4 - 16年ぶりのメジャーアップデート、その進化とは？",speakers:"荻原利雄",room:"G+H",start:"16:30",end:"17:15",level:"Basic",tags:["DevOps","Tools","Others"],desc:`長年世界で広く使われているMavenが、16年ぶりのメジャーバージョンアップとなるMaven 4のGAを目前に控えています。コンシューマーPOMの導入により、ビルドに必要な情報と利用者に必要な情報が分離されるなど、新機能が盛りだくさんです。
+
+単に新機能を説明するだけでなく、これまで何ができなかったのか・課題だったのか、それがMaven 4でどう解決されるかを振り返りながら良さを説明。推移的依存関係やスコープといった基本も簡単に触れるので「なんとなく使っている」方も参加できます（Gradleとの比較は扱いません）。`},
+ {id:52,title:"AIだと陥りがちなJakarta EE最新技術への移行時の落とし穴とその解決策",speakers:"Takahiro Nagao",room:"I",start:"16:30",end:"17:15",level:"Intermediate",tags:["Jakarta EE","AI","Modernization"],desc:`EJBからCDI、XMLベースのWebサービスからRESTfulへの移行など、レガシーから最新Jakarta EEへの移行はAIで簡単に済むと思われがち。たしかにAIで容易になりますが、表面上はうまく移行できたように見えても実際に動かすと期待通り動かず悩むことがよくあります。
+
+AIがどのような支援となりえて、どのような限界があるのかを解説。EJBとCDIのライフサイクルの違いからくる非互換のように、仕様の機能差異や設計思想の違いからくる落とし穴と回避策を、実践的なノウハウを中心に解説します。`},
+ {id:53,title:"Javaコミュニティをもっと楽しむための9箇条",speakers:"杉山貴章",room:"L",start:"16:30",end:"16:50",level:"Basic",tags:["Community"],desc:`Javaは今もソフトウェア業界で最も広く使われる言語の一つ。言語を進化させる点でJavaコミュニティは重要な役割を果たしています。
+
+「Javaコミュニティってどんなものがあるの？」「もっと参加したいけど何から始めれば？」「CCCに参加したけど誰とも話さず終わってしまった」——そんな方に向けて具体的な一歩を踏み出すヒントをお届けします。`},
+ {id:54,title:"ビジネスルールを型システムで表現する",speakers:"Yohei Kajiro",room:"M",start:"16:30",end:"16:50",level:"Basic",tags:["Architecture","Modeling"],desc:`ビジネス要件の成長に伴い、1つのクラスに多種多様な状態と処理が凝集し保守性が低下していきました。「nullableなフィールドの組み合わせで状態を表現し判定ロジックが各所に散らばる」「新しい状態を追加するたび既存ロジックを壊していないか怯える」。
+
+こうした課題を解決するために実施した、nullableベースから sealed interface を用いた「型安全な状態管理」へのリファクタリング方法を話します。`},
+ {id:55,title:"Javaコミュニティの関心の変遷を可視化する：JJUG CCC 発表データから",speakers:"Ayana Murakami",room:"L",start:"16:55",end:"17:15",level:"Basic",tags:["Java SE","Language","Others"],desc:`JJUG CCCでは毎年Javaに関連する多様なトピックが議論されています。テキスト分析とデータ可視化の手法で、直近5年のJJUG CCCの発表データ（タイトル・アブストラクト）を分析した結果を発表。
+
+どんなトピックが注目を集めてきたのか、長年変わらず議論されるテーマは何か、などをデータ可視化の視点から紐解きます。過去のイベントを振り返ることで、世代を超えたコミュニティの対話のきっかけになればと思います。`},
+ {id:56,title:"業務アプリケーションでリアクティブ化するところ、しないところ",speakers:"Lambig",room:"M",start:"16:55",end:"17:15",level:"Intermediate",tags:["Architecture","Methodology","Design","Practice"],desc:`リアクティブな業務アプリを設計する際、「非同期/同期」をどこに適用するかのガイドラインは広く共有されておらず、特にClean系アーキテクチャでは判断に困ります。
+
+「業務モデルの判断は同期で、サービス・インフラの判断は非同期で」という線引きを採用した事例を紹介。RxJava・Mutiny・Spring WebFluxでの実装サンプルを提示し、実装の種類を問わずJavaで実現可能であることを示します。テイクアウェイ：Clean系はリアクティブと組み合わせ可能／守った方がよい線引きの方法。`},
+];
+const ALL_TAGS=["AI","Spring","Java SE","Architecture","Design","JVM","Test","DevOps","Modernization","Modeling","Tools","Methodology","Cloud","Security","Language","Community","Practice","Career","Others","Database","Observability","Jakarta EE"];
+const LEVEL_COLOR={Basic:"#5b8c5a",Intermediate:"#c2762a",Advanced:"#b04a3a"};
+const KEY="jjug-ccc-plan-v1";
+const toMin=t=>{const a=t.split(":");return (+a[0])*60+(+a[1]);};
+const overlaps=(a,b)=>toMin(a.start)<toMin(b.end)&&toMin(b.start)<toMin(a.end);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let state={selected:{},notes:{},expanded:{},selOnly:false,tag:null};
+
+async function load(){
+  try{ if(window.storage){ const r=await window.storage.get(KEY); if(r&&r.value){const d=JSON.parse(r.value); state.selected=d.selected||{}; state.notes=d.notes||{}; return;} } }catch(e){}
+  try{ const v=localStorage.getItem(KEY); if(v){const d=JSON.parse(v); state.selected=d.selected||{}; state.notes=d.notes||{};} }catch(e){}
+}
+let saveT;
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(async()=>{
+    const s=JSON.stringify({selected:state.selected,notes:state.notes});
+    try{ if(window.storage){ await window.storage.set(KEY,s); } }catch(e){}
+    try{ localStorage.setItem(KEY,s); }catch(e){}
+  },250);
+}
+function selectedList(){
+  return SESSIONS.filter(s=>state.selected[s.id]).sort((a,b)=>toMin(a.start)-toMin(b.start)||a.room.localeCompare(b.room));
+}
+function conflictSet(){
+  const list=selectedList(),set=new Set();
+  for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++)
+    if(overlaps(list[i],list[j])){set.add(list[i].id);set.add(list[j].id);}
+  return set;
+}
+function renderTags(){
+  let h='<button class="tag '+(!state.tag?'on':'')+'" data-tag="">すべて</button>';
+  h+=ALL_TAGS.map(t=>'<button class="tag '+(state.tag===t?'on':'')+'" data-tag="'+esc(t)+'">'+esc(t)+'</button>').join("");
+  document.getElementById("tags").innerHTML=h;
+}
+function render(){
+  const sel=selectedList(), conf=conflictSet();
+  document.getElementById("cnt").textContent="選択 "+sel.length;
+  const warn=document.getElementById("warn");
+  if(conf.size>0){warn.style.display="";warn.textContent="⚠ 時間かぶり "+conf.size;}else{warn.style.display="none";}
+  document.getElementById("copy").disabled=sel.length===0;
+  const so=document.getElementById("selonly");
+  so.className="selonly"+(state.selOnly?" on":"");
+  so.textContent=state.selOnly?"★ 選択中のみ":"☆ 選択中のみ表示";
+  renderTags();
+  let list=SESSIONS.slice();
+  if(state.selOnly)list=list.filter(s=>state.selected[s.id]);
+  if(state.tag)list=list.filter(s=>s.tags.includes(state.tag));
+  list.sort((a,b)=>toMin(a.start)-toMin(b.start)||a.room.localeCompare(b.room));
+  const main=document.getElementById("list");
+  if(list.length===0){main.innerHTML='<p class="empty">該当するセッションがありません</p>';return;}
+  const groups={};
+  list.forEach(s=>{(groups[s.start]=groups[s.start]||[]).push(s);});
+  let html="";
+  if(sel.length){
+    html+='<div class="plan"><div class="plan-head">📌 選択中 '+sel.length+'件'+(conf.size?'<span class="plan-warn">⚠ 時間かぶり '+conf.size+'</span>':'')+'</div><ol>';
+    sel.forEach(s=>{ const c=conf.has(s.id);
+      html+='<li data-jump="'+s.id+'" class="'+(c?'cf':'')+'">'+
+        '<span class="pt">'+(c?'⚠ ':'')+s.start+'–'+s.end+'</span>'+
+        '<span class="pr">'+esc(s.room)+'</span>'+
+        '<span class="pn">'+esc(s.title)+'</span></li>';
+    });
+    html+='</ol></div>';
+  }
+  html+='<p class="hint">タイトルをタップで詳細を表示 / 左のボックスで聴講予定を選択 / 上のリストをタップで該当セッションへ移動</p>';
+  Object.keys(groups).sort((a,b)=>toMin(a)-toMin(b)).forEach(time=>{
+    html+='<section><div class="slot"><h2 class="serif">'+time+'</h2><div class="rule"></div></div>';
+    groups[time].forEach(s=>{
+      const on=!!state.selected[s.id], cf=conf.has(s.id), ex=!!state.expanded[s.id];
+      html+='<article id="s'+s.id+'" class="card '+(on?'sel':'')+' '+(cf?'conflict':'')+'">'+
+        '<div class="row">'+
+          '<button class="check '+(on?'on':'')+'" data-toggle="'+s.id+'" aria-label="選択">'+(on?'✓':'')+'</button>'+
+          '<div style="flex:1;min-width:0">'+
+            '<div class="meta">'+
+              '<span class="room">Room '+esc(s.room)+'</span>'+
+              '<span class="time">'+s.start+'–'+s.end+'</span>'+
+              '<span class="lv" style="color:'+LEVEL_COLOR[s.level]+'">'+s.level+'</span>'+
+              (s.sponsor?'<span class="small">Sponsor</span>':'')+
+              (s.workshop?'<span class="small">Workshop</span>':'')+
+            '</div>'+
+            '<h3 class="ttl serif" data-expand="'+s.id+'"><span class="chev '+(ex?'open':'')+'">▸</span><span>'+esc(s.title)+'</span></h3>'+
+            '<p class="spk">🎤 '+esc(s.speakers)+'</p>'+
+            '<div class="ctags">'+s.tags.map(t=>'<span class="ct" data-tag="'+esc(t)+'">'+esc(t)+'</span>').join("")+'</div>'+
+            (ex?'<div class="desc">'+esc(s.desc)+'</div>':'')+
+          '</div>'+
+        '</div>'+
+        (cf?'<p class="warnmsg">⚠ 他の選択セッションと時間が重なっています</p>':'')+
+        (on?'<textarea data-note="'+s.id+'" rows="2" placeholder="メモ（気になる点・聴きたい理由・あとで調べたいこと…）">'+esc(state.notes[s.id]||"")+'</textarea>':'')+
+      '</article>';
+    });
+    html+='</section>';
+  });
+  main.innerHTML=html;
+}
+function copyPlan(){
+  const sel=selectedList(); if(!sel.length)return;
+  const lines=["📅 JJUG CCC マイ・タイムテーブル",""];
+  sel.forEach(s=>{
+    lines.push(s.start+"–"+s.end+"  [Room "+s.room+"]");
+    lines.push("  "+s.title);
+    lines.push("  🎤 "+s.speakers);
+    if(state.notes[s.id]&&state.notes[s.id].trim())lines.push("  📝 "+state.notes[s.id].trim());
+    lines.push("");
+  });
+  const text=lines.join("\n");
+  const done=()=>{const b=document.getElementById("copy");b.textContent="✓ コピーしました";setTimeout(()=>{b.textContent="予定をコピー";},1800);};
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(()=>prompt("コピーしてください:",text));}
+  else{prompt("コピーしてください:",text);}
+}
+document.addEventListener("click",e=>{
+  const jp=e.target.closest("[data-jump]");
+  if(jp){
+    const id=+jp.getAttribute("data-jump");
+    state.expanded[id]=true; state.tag=null;
+    render();
+    const el=document.getElementById("s"+id);
+    if(el){
+      el.scrollIntoView({behavior:"smooth",block:"start"});
+      el.classList.add("flash");
+      setTimeout(()=>{const e2=document.getElementById("s"+id); if(e2)e2.classList.remove("flash");},1300);
+    }
+    return;
+  }
+  const tg=e.target.closest("[data-toggle]");
+  if(tg){const id=+tg.getAttribute("data-toggle");state.selected[id]=!state.selected[id];save();render();return;}
+  const tag=e.target.closest("[data-tag]");
+  if(tag){const v=tag.getAttribute("data-tag");state.tag=(v===""||state.tag===v)?null:v;render();return;}
+  const ex=e.target.closest("[data-expand]");
+  if(ex){const id=+ex.getAttribute("data-expand");state.expanded[id]=!state.expanded[id];render();return;}
+  if(e.target.closest("[data-selonly]")){state.selOnly=!state.selOnly;render();return;}
+  if(e.target.closest("[data-copy]")){copyPlan();return;}
+});
+document.getElementById("list").addEventListener("input",e=>{
+  const ta=e.target.closest("textarea[data-note]");
+  if(ta){state.notes[+ta.getAttribute("data-note")]=ta.value;save();}
+});
+(async()=>{ await load(); render(); })();
+</script>
+</body>
+</html>

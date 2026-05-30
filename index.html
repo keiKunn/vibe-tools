@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f1812">
+<title>vibe-tools</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Newsreader:opsz,wght@6..72,400;6..72,500&display=swap" rel="stylesheet">
+<style>
+  :root{ --bg:#f4ede1; --ink:#2b2018; --paper:#efe6d6; --line:#ddd0bb; --muted:#8a7a68; --accent:#c2762a; --dark:#1f1812; }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{ margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Newsreader',Georgia,'Hiragino Mincho ProN',serif;
+    padding:calc(28px + env(safe-area-inset-top)) 18px 60px; }
+  .wrap{ max-width:640px; margin:0 auto; }
+  h1{ font-family:'Fraunces',serif; font-weight:600; font-size:30px; margin:0 0 4px; letter-spacing:-.01em; }
+  .lead{ color:var(--muted); font-size:14px; margin:0 0 26px; }
+  a.tool{ display:block; text-decoration:none; color:inherit; background:var(--paper);
+    border:1px solid var(--line); border-radius:14px; padding:16px 18px; margin-bottom:12px;
+    transition:transform .12s, box-shadow .12s; }
+  a.tool:active{ transform:scale(.99); }
+  a.tool:hover{ box-shadow:0 4px 14px rgba(120,80,30,.12); }
+  .tool h2{ font-family:'Fraunces',serif; font-weight:600; font-size:19px; margin:0 0 4px; }
+  .tool p{ margin:0; font-size:13.5px; color:#6a5a48; line-height:1.6; }
+  .tag{ display:inline-block; font-size:11px; color:var(--bg); background:var(--dark);
+    padding:1px 8px; border-radius:6px; margin-top:8px; font-family:'Fraunces',serif; }
+  footer{ margin-top:30px; font-size:12px; color:var(--muted); text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>vibe-tools</h1>
+  <p class="lead">バイブコーディングで作った小さなツール置き場</p>
+
+  <a class="tool" href="./jjug2026/">
+    <h2>JJUG CCC タイムテーブル</h2>
+    <p>セッションを選んで自分の聴講予定を組み、メモを残せるツール。時間かぶりの警告つき。</p>
+    <span class="tag">JJUG 2026</span>
+  </a>
+
+  <footer>© 2026 keiKunn</footer>
+</div>
+</body>
+</html>
